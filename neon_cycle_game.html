@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CYCLE - Futuristic Runner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 50%, #ffffff 100%);
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+            color: #333;
+            position: relative;
+        }
+
+        /* Animated background grid */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0.02) 0px,
+                    rgba(0, 0, 0, 0.02) 1px,
+                    transparent 1px,
+                    transparent 20px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(0, 0, 0, 0.02) 0px,
+                    rgba(0, 0, 0, 0.02) 1px,
+                    transparent 1px,
+                    transparent 20px
+                );
+            pointer-events: none;
+            animation: gridScroll 8s linear infinite;
+        }
+
+        @keyframes gridScroll {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(20px); }
+        }
+
+        /* Game container */
+        #gameContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(to bottom, 
+                rgba(245, 245, 245, 0.95) 0%,
+                rgba(220, 220, 220, 0.95) 50%,
+                rgba(200, 200, 200, 0.95) 100%);
+            display: none;
+            z-index: 10;
+        }
+
+        #gameContainer.active {
+            display: block;
+        }
+
+        /* Game canvas */
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, 
+                rgba(240, 240, 240, 0.95) 0%,
+                rgba(210, 210, 210, 0.95) 50%,
+                rgba(190, 190, 190, 0.95) 100%);
+        }
+
+        /* UI Elements */
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .ui-panel {
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid #333;
+            padding: 15px 25px;
+            backdrop-filter: blur(10px);
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            font-size: 14px;
+            letter-spacing: 1px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+        }
+
+        .ui-label {
+            color: #555;
+            text-shadow: none;
+            margin-bottom: 5px;
+            font-size: 11px;
+            opacity: 0.8;
+            font-weight: 600;
+        }
+
+        .ui-value {
+            color: #1a73e8;
+            text-shadow: none;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        #speedometer {
+            margin-right: 20px;
+        }
+
+        /* Start Screen */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 50%, #ffffff 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            pointer-events: auto;
+        }
+
+        .start-content {
+            text-align: center;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .game-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 72px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            color: #1a73e8;
+            text-shadow: none;
+            letter-spacing: 2px;
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .game-subtitle {
+            font-size: 18px;
+            color: #555;
+            text-shadow: none;
+            margin-bottom: 40px;
+            letter-spacing: 1px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        .instructions {
+            margin: 40px 0;
+            font-size: 14px;
+            line-height: 2;
+            color: #555;
+            opacity: 0.8;
+            letter-spacing: 0.5px;
+        }
+
+        .instruction-key {
+            color: #1a73e8;
+            font-weight: 700;
+            text-shadow: none;
+        }
+
+        .start-button {
+            margin-top: 50px;
+            padding: 18px 50px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-shadow: none;
+            box-shadow: 0 4px 15px rgba(26, 115, 232, 0.4);
+            transition: all 0.3s ease;
+            pointer-events: auto;
+        }
+
+        .start-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(26, 115, 232, 0.6);
+            background: #1557b0;
+        }
+
+        .start-button:active {
+            transform: translateY(0);
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 50%, #ffffff 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 40;
+            pointer-events: auto;
+        }
+
+        #gameOverScreen.active {
+            display: flex;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .gameover-content {
+            text-align: center;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .gameover-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 64px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            color: #d32f2f;
+            text-shadow: none;
+            letter-spacing: 2px;
+        }
+
+        .final-stats {
+            margin: 40px 0;
+            font-size: 16px;
+            line-height: 3;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            color: #1a73e8;
+            font-size: 32px;
+            font-weight: 800;
+            text-shadow: none;
+        }
+
+        .restart-button {
+            margin-top: 40px;
+            padding: 18px 50px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(26, 115, 232, 0.4);
+            transition: all 0.3s ease;
+            pointer-events: auto;
+        }
+
+        .restart-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(26, 115, 232, 0.6);
+            background: #1557b0;
+        }
+
+        .restart-button:active {
+            transform: translateY(0);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Mobile Controls */
+        #mobileControls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            display: none;
+            justify-content: center;
+            gap: 20px;
+            z-index: 25;
+        }
+
+        #mobileControls.active {
+            display: flex;
+        }
+
+        .mobile-button {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(26, 115, 232, 0.8);
+            border: 3px solid #1a73e8;
+            color: white;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(26, 115, 232, 0.4);
+            transition: all 0.2s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .mobile-button:active {
+            background: rgba(26, 115, 232, 1);
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            #mobileControls.active {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="startScreen">
+        <div class="start-content">
+            <div class="game-title">NEON CYCLE</div>
+            <div class="game-subtitle">~ FUTURISTIC RUNNER ~</div>
+            <div class="instructions">
+                <div><span class="instruction-key">← →</span> Move left and right</div>
+                <div>Dodge the obstacles and survive as long as possible</div>
+                <div>Speed increases as you progress</div>
+            </div>
+            <button class="start-button" onclick="startGame()">START GAME</button>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="gameUI">
+            <div id="scorePanel" class="ui-panel">
+                <div class="ui-label">DISTANCE</div>
+                <div class="ui-value" id="scoreValue">0</div>
+            </div>
+            <div id="speedometer" class="ui-panel">
+                <div class="ui-label">SPEED</div>
+                <div class="ui-value" id="speedValue">1.0x</div>
+            </div>
+        </div>
+        <!-- Mobile Controls -->
+        <div id="mobileControls">
+            <button class="mobile-button" id="leftBtn">◀</button>
+            <button class="mobile-button" id="rightBtn">▶</button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen">
+        <div class="gameover-content">
+            <div class="gameover-title">GAME OVER</div>
+            <div class="final-stats">
+                <div>Final Distance: <span class="stat-value" id="finalScore">0</span></div>
+                <div>Max Speed: <span class="stat-value" id="finalSpeed">1.0x</span></div>
+            </div>
+            <button class="restart-button" onclick="startGame()">RESTART GAME</button>
+        </div>
+    </div>
+
+    <script>
+        // Game constants
+        const LANE_WIDTH = 120;
+        const LANE_COUNT = 3;
+        const GAME_WIDTH = LANE_WIDTH * LANE_COUNT;
+        const GAME_HEIGHT = 600;
+        const CYCLE_WIDTH = 40;
+        const CYCLE_HEIGHT = 60;
+        const BASE_SPEED = 4;
+        const MAX_SPEED = 15;
+        const SPEED_INCREMENT_RATE = 0.01;
+        const OBSTACLE_WIDTH = 80;
+        const OBSTACLE_HEIGHT = 60;
+
+        // Game state
+        let gameState = {
+            isRunning: false,
+            score: 0,
+            currentSpeed: BASE_SPEED,
+            cycleX: LANE_COUNT === 3 ? LANE_WIDTH : 0,
+            cycleY: GAME_HEIGHT - 100,
+            targetX: LANE_WIDTH,
+            obstacles: [],
+            maxSpeed: BASE_SPEED,
+            frames: 0
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = GAME_WIDTH;
+        canvas.height = GAME_HEIGHT;
+
+        // Input handling
+        const keys = {};
+        const touchKeys = { left: false, right: false };
+        
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Mobile button controls
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const mobileControls = document.getElementById('mobileControls');
+
+        // Check if device is mobile
+        function isMobileDevice() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        }
+
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchKeys.left = true;
+        });
+
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touchKeys.left = false;
+        });
+
+        leftBtn.addEventListener('mousedown', () => {
+            touchKeys.left = true;
+        });
+
+        leftBtn.addEventListener('mouseup', () => {
+            touchKeys.left = false;
+        });
+
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchKeys.right = true;
+        });
+
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touchKeys.right = false;
+        });
+
+        rightBtn.addEventListener('mousedown', () => {
+            touchKeys.right = true;
+        });
+
+        rightBtn.addEventListener('mouseup', () => {
+            touchKeys.right = false;
+        });
+
+        function getLaneX(laneIndex) {
+            return laneIndex * LANE_WIDTH + (LANE_WIDTH - CYCLE_WIDTH) / 2;
+        }
+
+        function getLaneIndex(x) {
+            const laneIndex = Math.round(x / LANE_WIDTH);
+            return Math.max(0, Math.min(LANE_COUNT - 1, laneIndex));
+        }
+
+        function updateCyclePosition() {
+            const moveSpeed = 12;
+            const laneIndex = getLaneIndex(gameState.cycleX);
+
+            if ((keys['ArrowLeft'] || touchKeys.left) && laneIndex > 0) {
+                gameState.targetX = getLaneX(laneIndex - 1);
+            }
+            if ((keys['ArrowRight'] || touchKeys.right) && laneIndex < LANE_COUNT - 1) {
+                gameState.targetX = getLaneX(laneIndex + 1);
+            }
+
+            // Smooth movement
+            const diff = gameState.targetX - gameState.cycleX;
+            gameState.cycleX += diff * 0.15;
+        }
+
+        function createObstacle() {
+            const lane = Math.floor(Math.random() * LANE_COUNT);
+            return {
+                x: getLaneX(lane),
+                y: -OBSTACLE_HEIGHT - 20,
+                lane: lane,
+                width: OBSTACLE_WIDTH,
+                height: OBSTACLE_HEIGHT
+            };
+        }
+
+        function updateObstacles() {
+            gameState.obstacles = gameState.obstacles.filter(obs => obs.y < GAME_HEIGHT);
+
+            gameState.obstacles.forEach(obs => {
+                obs.y += gameState.currentSpeed;
+            });
+
+            // Check collision with increasing frequency at higher speeds
+            const spawnRate = Math.max(35, Math.floor(80 - gameState.score / 100));
+            if (gameState.frames % spawnRate === 0) {
+                gameState.obstacles.push(createObstacle());
+            }
+        }
+
+        function checkCollision() {
+            const cycleLeft = gameState.cycleX;
+            const cycleRight = gameState.cycleX + CYCLE_WIDTH;
+            const cycleTop = gameState.cycleY;
+            const cycleBottom = gameState.cycleY + CYCLE_HEIGHT;
+
+            for (let obs of gameState.obstacles) {
+                const obsLeft = obs.x;
+                const obsRight = obs.x + obs.width;
+                const obsTop = obs.y;
+                const obsBottom = obs.y + obs.height;
+
+                if (!(cycleRight < obsLeft || cycleLeft > obsRight || 
+                      cycleBottom < obsTop || cycleTop > obsBottom)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function drawCycle() {
+            const x = gameState.cycleX;
+            const y = gameState.cycleY;
+
+            // Cycle body glow
+            ctx.shadowColor = '#1a73e8';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+
+            // Main body
+            ctx.fillStyle = '#1a73e8';
+            ctx.fillRect(x + 10, y + 15, 20, 30);
+
+            // Wheels
+            ctx.fillStyle = '#34a853';
+            ctx.beginPath();
+            ctx.arc(x + 10, y + 50, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + 30, y + 50, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Front nose
+            ctx.fillStyle = '#1a73e8';
+            ctx.beginPath();
+            ctx.moveTo(x + 20, y);
+            ctx.lineTo(x + 15, y + 10);
+            ctx.lineTo(x + 25, y + 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+        }
+
+        function drawObstacles() {
+            gameState.obstacles.forEach(obs => {
+                ctx.shadowColor = '#d32f2f';
+                ctx.shadowBlur = 8;
+
+                // Obstacle glow
+                ctx.fillStyle = 'rgba(211, 47, 47, 0.7)';
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                // Obstacle edge
+                ctx.strokeStyle = '#d32f2f';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
+                // Danger pattern
+                ctx.fillStyle = 'rgba(211, 47, 47, 0.3)';
+                for (let i = 0; i < obs.width; i += 20) {
+                    ctx.fillRect(obs.x + i, obs.y, 10, obs.height);
+                }
+
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        function drawLaneGuides() {
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+
+            for (let i = 1; i < LANE_COUNT; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * LANE_WIDTH, 0);
+                ctx.lineTo(i * LANE_WIDTH, GAME_HEIGHT);
+                ctx.stroke();
+            }
+
+            ctx.setLineDash([]);
+        }
+
+        function updateGameState() {
+            gameState.frames++;
+            gameState.score = Math.floor(gameState.frames / 3);
+
+            // Increase speed by 0.5x every 200 distance
+            const speedLevel = Math.floor(gameState.score / 200);
+            gameState.currentSpeed = BASE_SPEED + (speedLevel * 0.5);
+            gameState.maxSpeed = gameState.currentSpeed;
+
+            updateCyclePosition();
+            updateObstacles();
+
+            if (checkCollision()) {
+                endGame();
+            }
+        }
+
+        function render() {
+            // Clear canvas with gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+            gradient.addColorStop(0, 'rgba(240, 240, 240, 0.9)');
+            gradient.addColorStop(1, 'rgba(200, 200, 200, 0.9)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            drawLaneGuides();
+            drawObstacles();
+            drawCycle();
+
+            // Update UI
+            document.getElementById('scoreValue').textContent = gameState.score;
+            document.getElementById('speedValue').textContent = gameState.currentSpeed.toFixed(1) + 'x';
+        }
+
+        function gameLoop() {
+            if (gameState.isRunning) {
+                updateGameState();
+                render();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            // Reset game state
+            gameState = {
+                isRunning: true,
+                score: 0,
+                currentSpeed: BASE_SPEED,
+                cycleX: getLaneX(1),
+                cycleY: GAME_HEIGHT - 100,
+                targetX: getLaneX(1),
+                obstacles: [],
+                maxSpeed: BASE_SPEED,
+                frames: 0
+            };
+
+            // Hide screens and show game
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').classList.remove('active');
+            document.getElementById('gameContainer').classList.add('active');
+
+            // Show mobile controls on mobile devices
+            if (isMobileDevice()) {
+                mobileControls.classList.add('active');
+            }
+        }
+
+        function endGame() {
+            gameState.isRunning = false;
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalSpeed').textContent = gameState.maxSpeed.toFixed(1) + 'x';
+            document.getElementById('gameOverScreen').classList.add('active');
+        }
+
+        // Start the game loop
+        gameLoop();
+    </script>
+</body>
+</html>
